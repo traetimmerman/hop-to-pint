@@ -9,10 +9,10 @@
   - `src/lib/` — Shared utilities and DynamoDB clients
 
 ## Executable Commands
-Run all commands via `uv run` to use the project virtual environment:
+The install and verification commands are pending until `pyproject.toml` and `uv.lock` are added; verification also requires the relevant tests and tool configuration. Once configured, use `uv run` to execute tools in the project virtual environment:
 - **Install dependencies (locked):** `uv sync --frozen`
 - **Add/remove dependency:** `uv add <package>` / `uv remove <package>`
-- **Start dev server:** `uv run python -m http.server`
+- **Start dev server:** Pending; document the application startup command when an entrypoint exists, binding to loopback by default.
 - **Run all tests:** `uv run pytest`
 - **Run single test:** `uv run pytest path/to/test_file.py::test_function_name`
 - **Lint & Typecheck:** `uv run ruff check . && uv run ruff format --check . && uv run mypy .`
@@ -45,8 +45,8 @@ Run all commands via `uv run` to use the project virtual environment:
 
 ## Testing & Verification Rules
 - Write a failing test before fixing a bug; add unit or integration tests whenever changing application logic.
-- Run targeted tests during iteration, then run the full `pytest`, `ruff`, and `mypy` checks before finishing.
-- All lint, format, typecheck, and test commands must exit `0` before reporting a task complete.
+- Once the project files, tests, and tool configuration exist, run targeted tests during iteration, then run the full `pytest`, `ruff`, and `mypy` checks before finishing.
+- Once available, all lint, format, typecheck, and test commands must exit `0` before reporting a task complete.
 
 ## Boundaries & Guardrails
 - **Always do:**
