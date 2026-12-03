@@ -7,9 +7,20 @@
   - `src/app/` — Route handlers and page components
   - `src/components/` — Reusable UI components
   - `src/lib/` — Shared utilities and DynamoDB clients
+- **Planned boundaries:** Keep request/response handling, application orchestration, domain rules, persistence, and external AWS integrations in distinct responsibilities. Route handlers should delegate business decisions; domain rules should not depend directly on HTTP or AWS SDK details; persistence and AWS adapters should be called through the appropriate application boundary. Keep dependencies flowing inward and avoid circular dependencies. Update this description as the implementation establishes concrete module boundaries.
+
+## Relevant AWS Skills
+Use the skill matching the AWS work being done. Skills are tracked in `skills-lock.json`; do not assume every listed service is part of the deployed architecture.
+- **Data and events:** `amazon-dynamodb`, `amazon-eventbridge-event-bus`, `aws-sdk-python-usage`
+- **Compute and workflows:** `aws-serverless`, `aws-lambda-durable-functions`, `aws-lambda-web-functions`, `aws-step-functions`, `connecting-lambda-to-api-gateway`, `connecting-lambda-to-dynamodb`
+- **Storage and networking:** `aws-storage`, `securing-s3-buckets`, `aws-networking`, `cloudfront`, `route53`, `waf`
+- **Security and identity:** `aws-iam`, `aws-security`, `aws-auth`, `writing-agentcore-policy`
+- **Operations and observability:** `aws-observability`, `setting-up-cloudwatch-observability`, `setting-up-cloudwatch-alarm-notifications`, `troubleshooting-application-failures`, `debugging-lambda-timeouts`, `querying-aws-cloudwatch`, `querying-aws-athena`
+- **Infrastructure and cost:** `aws-cdk`, `aws-cdk-blocks`, `aws-cloudformation`, `aws-compute`, `aws-containers`, `aws-emulator`, `aws-billing-and-cost-management`, `estimating-aws-workload-costs`, `aws-well-architected-review`
+- **Other AWS capabilities:** `amazon-bedrock`, `aws-lambda-managed-instances`, `aws-lambda-microvms`
 
 ## Executable Commands
-Run all commands via `uv run` to use the project virtual environment:
+Run all Python commands via `uv run` to use the project virtual environment. These are the intended commands; verify them against the project configuration as it is implemented and keep this list current:
 - **Install dependencies (locked):** `uv sync --frozen`
 - **Add/remove dependency:** `uv add <package>` / `uv remove <package>`
 - **Start dev server:** `uv run python -m http.server`
