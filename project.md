@@ -45,6 +45,8 @@ Use stable source identifiers and source revisions or timestamps for idempotency
 
 The [NWS Alerts Web Service](https://www.weather.gov/documentation/services-web-alerts) documents `/alerts/active` as an index of active alerts and `/alerts` as alert history. The active query does not guarantee that cancellation records are included, so absence from it is reconciled only after a complete, successful poll of the same scope. Retire an absent alert only if its latest accepted revision was observed at or before the poll's observation point. Keep later-observed accepted revisions active subject to the normal validity and cancellation rules. Apply a valid explicit cancellation as soon as it is observed and accepted for the referenced alert under the revision rules, even if the poll is incomplete. A failed or incomplete poll never retires an alert based on absence. Alert validity still applies at read time.
 
+Once absence retires an alert, reject reactivation by any revision observed at or before the retiring poll's observation point. A revision observed after that point may reactivate the alert if it passes the existing revision, validity, and cancellation rules.
+
 ## Geographic and risk semantics
 
 Before implementation, document:

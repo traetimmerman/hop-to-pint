@@ -38,7 +38,7 @@ Agree on the initial API reads and processing writes before choosing keys or ind
 
 Implement the first NWS consumer with a controlled crop fixture for verification. Configure the SQS event source mapping, partial batch failures, visibility timeout, and processing DLQ. Monitor queue age, processing failures, and DynamoDB throttling.
 
-**Acceptance** — Tests cover invalid and boundary-touching geometries, expiry, missing crop coverage, complete-poll removal, late replay after cancellation, crop updates during an active alert, and a batch containing both successful and failed records. CDK assertions cover the approved model, scoped access, event source mapping, and recovery settings.
+**Acceptance** — Tests cover invalid and boundary-touching geometries, expiry, missing crop coverage, complete-poll removal, late replay after cancellation, crop updates during an active alert, and a batch containing both successful and failed records. Verify that a delayed revision observed at or before the retiring poll's observation point cannot reactivate an alert and that a revision observed after that point can when it meets the lifecycle rules. CDK assertions cover the approved model, scoped access, event source mapping, and recovery settings.
 
 ### PR 5 — First GeoJSON API and development smoke test
 
