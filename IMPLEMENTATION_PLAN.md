@@ -28,7 +28,7 @@ Provision the V2 bus and first standard SQS queue, subscriber, delivery role, su
 
 ### PR 3 — NWS Alerts ingestion
 
-Add a scheduled adapter for `/alerts/active` with an identifying `User-Agent`, bounded retries, paginated snapshot validation, and event normalization. Decide the polling cadence, coverage, geometry fallback, and how source IDs and revision references establish lifecycle ordering. Follow the [project definition](project.md#event-and-processing-contracts) for cancellation and missing-alert reconciliation. Report poll failures and age of last successful refresh.
+Add a scheduled adapter for `/alerts/active` with an identifying `User-Agent`, bounded retries, paginated snapshot validation, and event normalization. Decide the polling cadence, coverage, geometry fallback, and how source IDs and revision references establish lifecycle ordering. Define how to record the observation order of polls and alert revisions. Follow the [project definition](project.md#event-and-processing-contracts) for cancellation and missing-alert reconciliation. Report poll failures and age of last successful refresh.
 
 **Acceptance** — Fixtures cover updates, cancellations observed during incomplete polls, missing or invalid geometry, complete empty snapshots, and throttling. Verify that an incomplete poll does not retire an alert based on absence. Keep the development schedule disabled until a consumer can drain its queue. Live source checks are opt-in.
 
