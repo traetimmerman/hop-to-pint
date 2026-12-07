@@ -14,7 +14,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
 lib64/
 parts/
 sdist/
@@ -151,6 +151,8 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/
@@ -213,6 +215,9 @@ tempCodeRunnerFile.py
 
 # PyPI configuration file
 .pypirc
+
+# AWS CDK synthesis output
+cdk.out/
 
 # Marimo
 marimo/_static/
