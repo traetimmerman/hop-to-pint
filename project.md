@@ -41,7 +41,9 @@ Initial event types to evaluate:
 - `BreweryAdded` or a snapshot/update event that represents the actual Open Brewery DB refresh semantics.
 - A derived risk event only if downstream consumers need it; otherwise treat the DynamoDB record as the materialized current view.
 
-Use stable source identifiers and source revisions or timestamps for idempotency keys. Define how duplicates, late observations, corrections, and poison messages affect current state. Keep enough revision and retirement state to prevent replay from restoring expired, superseded, or cancelled alerts. Define when a complete NWS poll can retire a missing alert and preserve prior state after incomplete or failed polls. Recompute affected results when crop facts arrive or change.
+Use stable source identifiers and source revisions or timestamps for idempotency keys. Define how duplicates, late observations, corrections, and poison messages affect current state. Keep enough revision and retirement state to prevent replay from restoring expired, superseded, or cancelled alerts. Recompute affected results when crop facts arrive or change.
+
+The [NWS Alerts Web Service](https://www.weather.gov/documentation/services-web-alerts) documents `/alerts/active` as an index of active alerts and `/alerts` as alert history. The active query does not guarantee that cancellation records are included, so absence from it is reconciled only after a complete, successful poll of the same scope. Apply a valid explicit cancellation as soon as it is observed and accepted for the referenced alert under the revision rules, even if the poll is incomplete. A failed or incomplete poll never retires an alert based on absence. Alert validity still applies at read time.
 
 ## Geographic and risk semantics
 

@@ -28,9 +28,9 @@ Provision the V2 bus and first standard SQS queue, subscriber, delivery role, su
 
 ### PR 3 — NWS Alerts ingestion
 
-Add a scheduled adapter for `/alerts/active` with an identifying `User-Agent`, bounded retries, paginated snapshot validation, and event normalization. Decide the polling cadence, coverage, geometry fallback, and how source IDs and revision references establish lifecycle ordering. Define when a complete poll can retire an alert missing from the active set and how explicit cancellation and validity end affect that decision. A failed or incomplete poll must preserve prior state. Report poll failures and age of last successful refresh.
+Add a scheduled adapter for `/alerts/active` with an identifying `User-Agent`, bounded retries, paginated snapshot validation, and event normalization. Decide the polling cadence, coverage, geometry fallback, and how source IDs and revision references establish lifecycle ordering. Follow the [project definition](project.md#event-and-processing-contracts) for cancellation and missing-alert reconciliation. Report poll failures and age of last successful refresh.
 
-**Acceptance** — Fixtures cover updates, cancellations, missing or invalid geometry, complete empty snapshots, incomplete polls, and throttling. Keep the development schedule disabled until a consumer can drain its queue. Live source checks are opt-in.
+**Acceptance** — Fixtures cover updates, cancellations observed during incomplete polls, missing or invalid geometry, complete empty snapshots, and throttling. Verify that an incomplete poll does not retire an alert based on absence. Keep the development schedule disabled until a consumer can drain its queue. Live source checks are opt-in.
 
 ### PR 4 — Geographic enrichment and DynamoDB view
 
@@ -44,7 +44,7 @@ Implement the first NWS consumer with a controlled crop fixture for verification
 
 Implement the approved read contract with API Gateway and a Lambda proxy integration. Prefer HTTP API unless an approved requirement calls for REST API. Return bounded, throttled, read-only GeoJSON with alert severity and validity, crop geography and granularity, provenance, observation times, and calculation time. Monitor API errors and latency.
 
-**Acceptance** — Contract tests cover GeoJSON, bounded filters and pagination, absent or stale evidence, and expired alerts. With separate AWS approval, run a controlled alert and crop fixture through the deployed pipeline and verify the API response. Use isolated development state for synthetic input and clean it up after the test. Enable live NWS polling only once the consumer and monitoring are ready.
+**Acceptance** — Contract tests cover GeoJSON, bounded filters and pagination, absent or stale evidence, source validity timestamps, and exclusion of expired, retired, and cancelled alerts from current list and detail reads. With separate AWS approval, run a controlled alert and crop fixture through the deployed pipeline and verify the API response. Use isolated development state for synthetic input and clean it up after the test. Enable live NWS polling only once the consumer and monitoring are ready.
 
 ### PR 6 — USDA Quick Stats ingestion
 
