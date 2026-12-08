@@ -1,11 +1,28 @@
 # Hop to Pint
 
-An event-driven AWS pipeline that serves location-aware evidence for hop and barley supply risk. The repository is in the planning stage.
+An event-driven AWS pipeline that serves location-aware evidence for hop and barley supply risk. The repository contains the Python CDK and Lambda scaffold.
 
 - [Project definition](project.md) covers v1 scope and data sources.
 - [Architecture draft](ARCHITECTURE.md) covers the pipeline and module boundaries.
 - [Implementation plan](IMPLEMENTATION_PLAN.md) covers the PR sequence and approval gates.
 - [Agent guidance](AGENTS.md) covers repository conventions and AWS skill selection.
+
+## Verify locally
+
+Install uv `0.13.13` and Node.js `24.23.0` (LTS), which includes npm. From the repository root, run the same checks that GitHub Actions runs for pull requests and pushes to `main`.
+
+```sh
+uv python install 3.15.2
+uv lock --check
+uv sync --frozen
+uv run --locked pytest
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked mypy .
+npm exec --yes --package=aws-cdk@2.1149.0 -- cdk synth --strict --no-lookups
+```
+
+The default tests use local fixtures. Strict synthesis writes the Cloud Assembly to `cdk.out/` with AWS context lookups disabled. These checks run without AWS credentials.
 
 ## Maintaining AWS skills
 
