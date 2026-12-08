@@ -1,42 +1,39 @@
 # AGENTS.md
 
-## Tech Stack & Architecture
-- **Language/Runtime:** Python 3.15 (managed via `uv`)
-- **Database:** NoSQL / AWS DynamoDB (`boto3`)
-- **Key Directories:**
-  - `src/app/` — Route handlers and page components
-  - `src/components/` — Reusable UI components
-  - `src/lib/` — Shared utilities and DynamoDB clients
-- **Planned boundaries:** Keep request/response handling, application orchestration, domain rules, persistence, and external AWS integrations in distinct responsibilities. Route handlers should delegate business decisions; domain rules should not depend directly on HTTP or AWS SDK details; persistence and AWS adapters should be called through the appropriate application boundary. Keep dependencies flowing inward and avoid circular dependencies. Update this description as the implementation establishes concrete module boundaries.
+## Architecture and delivery
+
+Read [project.md](project.md) for v1 scope, [ARCHITECTURE.md](ARCHITECTURE.md) before changing module boundaries or data flow, and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for the active PR and its approval gates. Use Python 3.15 with `uv` for the CDK app and Lambda code. Lambda entry points delegate to application workflows. Keep domain rules independent of HTTP and AWS SDK types and put service-specific code in adapters.
 
 ## Relevant AWS Skills
-Use the skill matching the AWS work being done. Skills are tracked in `skills-lock.json`; do not assume every listed service is part of the deployed architecture.
-- **Data and events:** `amazon-dynamodb`, `amazon-eventbridge-event-bus`, `aws-sdk-python-usage`
-- **Compute and workflows:** `aws-serverless`, `aws-lambda-durable-functions`, `aws-lambda-web-functions`, `aws-step-functions`, `connecting-lambda-to-api-gateway`, `connecting-lambda-to-dynamodb`
-- **Storage and networking:** `aws-storage`, `securing-s3-buckets`, `aws-networking`, `cloudfront`, `route53`, `waf`
-- **Security and identity:** `aws-iam`, `aws-security`, `aws-auth`, `writing-agentcore-policy`
-- **Operations and observability:** `aws-observability`, `setting-up-cloudwatch-observability`, `setting-up-cloudwatch-alarm-notifications`, `troubleshooting-application-failures`, `debugging-lambda-timeouts`, `querying-aws-cloudwatch`, `querying-aws-athena`
-- **Infrastructure and cost:** `aws-cdk`, `aws-cdk-blocks`, `aws-cloudformation`, `aws-compute`, `aws-containers`, `aws-emulator`, `aws-billing-and-cost-management`, `estimating-aws-workload-costs`, `aws-well-architected-review`
-- **Other AWS capabilities:** `amazon-bedrock`, `aws-lambda-managed-instances`, `aws-lambda-microvms`
+
+Open `.agents/skills/<name>/SKILL.md` when the task matches one of these areas.
+
+- CDK stacks and synthesis — `aws-cdk`
+- EventBridge V2 publishing, subscribers, or replay — `amazon-eventbridge-event-bus`
+- Boto3 client or adapter code — `aws-sdk-python-usage`
+- DynamoDB access patterns and persistence — `amazon-dynamodb`, plus `connecting-lambda-to-dynamodb` when wiring the integration
+- Lambda-backed API Gateway routes — `connecting-lambda-to-api-gateway`
+- Execution roles and trust policies — `aws-iam`
+- AWS logs, metrics, and alarms — `aws-observability`, plus `setting-up-cloudwatch-alarm-notifications` when wiring notifications
+
+Use [skills-lock.json](skills-lock.json) to find other vendored skills when their service is in scope. See the [README](README.md#maintaining-aws-skills) for update instructions.
 
 ## Executable Commands
-Run all Python commands via `uv run` to use the project virtual environment. These are the intended commands; verify them against the project configuration as it is implemented and keep this list current:
-The install and verification commands are pending until `pyproject.toml` and `uv.lock` are added; verification also requires the relevant tests and tool configuration. Once configured, use `uv run` to execute tools in the project virtual environment:
+PR 1 establishes the tool configuration and documents the pinned CDK CLI invocation for strict synthesis. After scaffolding, run Python commands through the project environment with `uv run`.
+
 - **Install dependencies (locked):** `uv sync --frozen`
 - **Add/remove dependency:** `uv add <package>` / `uv remove <package>`
-- **Start dev server:** Pending; document the application startup command when an entrypoint exists, binding to loopback by default.
 - **Run all tests:** `uv run pytest`
 - **Run single test:** `uv run pytest path/to/test_file.py::test_function_name`
 - **Lint & Typecheck:** `uv run ruff check . && uv run ruff format --check . && uv run mypy .`
 
 ## Code Style & Conventions
 - Use explicit Python 3.15 type annotations (`list[str]`, `X | None`) instead of implicit type conversion.
-- Reuse existing UI primitives in `src/components/` before creating new ones.
 - Follow naming conventions: `snake_case` for variables/functions, `PascalCase` for classes, `UPPER_SNAKE_CASE` for constants.
 - Keep functions small and focused on a single responsibility.
 - **Docstring Rules:**
-  - `src/lib/` & `src/components/`: Require a single-line docstring (`"""Return user profile by partition key."""`) on public functions and classes. Only add `Args:`/`Returns:` sections if behavior or types are non-obvious.
-  - `src/app/` & `tests/`: Omit docstrings on route handlers and test functions; let descriptive function names and type hints speak for themselves.
+  - Use a single-line docstring for public functions and classes in application, domain, and adapter modules. Add `Args:` or `Returns:` sections when they clarify behavior.
+  - Use descriptive names and type hints for Lambda handlers and test functions.
 - **Minimal, High-Signal Inline Comments:**
   - Only write comments to explain *why* a non-obvious decision or DynamoDB constraint exists—never *what* the code does.
   - Keep inline comments brief (1 line) and never include tautological comments (e.g., `# loop through items`) or comments referencing user prompts/chat history.
@@ -57,8 +54,8 @@ The install and verification commands are pending until `pyproject.toml` and `uv
 
 ## Testing & Verification Rules
 - Write a failing test before fixing a bug; add unit or integration tests whenever changing application logic.
-- Once the project files, tests, and tool configuration exist, run targeted tests during iteration, then run the full `pytest`, `ruff`, and `mypy` checks before finishing.
-- Once available, all lint, format, typecheck, and test commands must exit `0` before reporting a task complete.
+- Once configured, run targeted tests during iteration, then the full pytest, Ruff lint and format, mypy, and strict CDK synthesis checks. All configured checks must pass before reporting implementation complete.
+- Keep the default suite credential-free and fixture-based. Report opt-in source and deployed checks separately. Review `cdk diff` and obtain separate approval before AWS deployment.
 
 ## Boundaries & Guardrails
 - **Always do:**
