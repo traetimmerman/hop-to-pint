@@ -21,13 +21,13 @@ Each source adapter owns fetching, source-specific validation, pagination, retry
 
 Store credentials such as the USDA API key in managed secret/configuration facilities; never put credentials in source control, logs, event payloads, or CDK context. Public data remains subject to each provider's terms and availability.
 
-## Proposed system flow
+## System flow
 
 1. EventBridge Scheduler starts a separate Python ingest Lambda for each source on a source-appropriate schedule. Schedules and retry behavior remain configurable; the interval for each source is an open decision.
 2. An ingest Lambda fetches and validates source data, then publishes normalized, versioned JSON events to the newer EventBridge Custom Event Bus (`AWS::EventsV2::*` resources and APIs). The bus retains events for an approved window so subscribers can resume or replay from retained history.
 3. EventBridge subscribers filter event types and deliver each subscription to one purpose-specific SQS queue. Configure subscriber delivery failure handling and a DLQ, plus an SQS redrive DLQ for consumer failures. Document retry, visibility-timeout, redrive, and replay procedures. Consumers must tolerate duplicate and out-of-order delivery.
 4. A geo-enrichment Lambda consumes relevant events, associates weather alert geometries with hop/barley geography and breweries in affected counties, and persists current derived results in DynamoDB. The exact spatial algorithm and DynamoDB schema are open decisions.
-5. A public, read-only, throttled Lambda-backed API returns current risk features as GeoJSON. The API must expose observation time, calculation/update time, source provenance, and alert validity where available. API Gateway type, routes, filters, rate limits, and pagination remain to be defined.
+5. A public, read-only, throttled Lambda-backed API returns current risk features as GeoJSON. The API must expose observation time, calculation/update time, source provenance, and alert validity where available. The approved first reads are a paginated county list and alert detail. PR 5 settles API Gateway type, route spelling, CORS and rate limits.
 
 ## Event and processing contracts
 
@@ -58,7 +58,7 @@ Before implementation, document:
 - How long source observations and derived alerts remain current, and how expired or missing data is represented.
 - GeoJSON coordinate order, geometry types, feature identifiers, properties, and API filtering semantics.
 
-Agree on the first client's geographic filter, alert-detail lookup, ordering, pagination bounds, and meaning of current before designing DynamoDB keys or indexes. Include source refresh and recomputation writes in the access patterns. Record the model and query and cost trade-offs in an ADR before defining the table in CDK.
+Design DynamoDB keys and indexes around the [approved current county list and alert detail reads](PR0_DECISIONS.md#first-client-and-reads). Include source refresh and recomputation writes in the access patterns. Record the model and query and cost trade-offs in an ADR before defining the table in CDK.
 
 ## AWS implementation constraints
 
@@ -90,9 +90,9 @@ Keep these unresolved until recorded in an ADR or approved project update:
 3. Which source freshness rules and evidence presentation details are required for the v1 no-score risk response?
 4. Which Open Brewery DB establishment types should be displayed, and should closed or planning locations be excluded?
 5. Which AWS account and Region host the initial development environment, and what data volume, API load, availability, recovery, and development cost limits are expected?
-6. Which clients/consumers will use the public API, and what routes, filters, pagination, CORS, and rate limits do they need?
+6. Which routes, response properties, CORS policy and rate limits will serve the county-focused map client?
 7. What source schedules, event bus/queue/table retention, retry windows, and replay window are required?
-8. Which dependency and tool versions, CI provider, and deployment workflow fit the project? Pin and verify the Python 3.15 toolchain, Node.js, CDK CLI and library, and EventBridge V2-capable application SDK during scaffolding.
+8. What workflow and identity will the team use for separately approved development deployments? PR 1 verifies the [approved toolchain, dependencies and GitHub Actions configuration](PR0_DECISIONS.md#approved-pr-1-scaffold).
 
 ## Agent workflow
 

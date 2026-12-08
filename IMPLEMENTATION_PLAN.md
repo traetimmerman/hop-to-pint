@@ -1,6 +1,6 @@
 # Hop to Pint Implementation Plan
 
-The [project definition](project.md) sets v1 scope. The [architecture draft](ARCHITECTURE.md) describes the pipeline and records decisions that need approval before implementation.
+The [project definition](project.md) sets v1 scope. The [architecture](ARCHITECTURE.md) describes the pipeline and links its decision records.
 
 Use a focused PR for each deliverable and record the exact verification commands run. The first development milestone is an NWS alert flowing through the EventBridge Custom Event Bus, SQS, enrichment, DynamoDB, and the GeoJSON API. Add live NASS ingestion next, then brewery and streamflow context. Production deployment is outside this plan.
 
@@ -8,7 +8,7 @@ Use a focused PR for each deliverable and record the exact verification commands
 
 ### PR 0 — Architecture and repository guidance
 
-Review the revised plan, architecture draft, and agent guidance. Confirm the first client and proposed API scope, the development smoke-test approach, and the scaffold plan and direct dependencies. Capture decisions as they are approved and link them from the architecture.
+The maintainer approved the plan, architecture and repository guidance. The first client and API scope, development smoke-test design, scaffold scope, direct dependency and toolchain pins, and CI provider are recorded in the [PR 0 decisions](PR0_DECISIONS.md).
 
 **Acceptance** — The documents agree on v1 scope, the first end-to-end milestone, and the approval gates for scaffold, data model, and AWS deployment.
 
@@ -34,7 +34,7 @@ Add a scheduled adapter for `/alerts/active` with an identifying `User-Agent`, b
 
 ### PR 4 — Geographic enrichment and DynamoDB view
 
-Agree on the initial API reads and processing writes before choosing keys or indexes. Approve an ADR covering boundary source and vintage, CRS and intersection rules, geometry dependency, data model, and rebuild strategy. Test representative large geometries and result sizes before finalizing the record shape. Define how current source facts are retained and what triggers recomputation as crop data becomes available or changes. Use deterministic identity, conditional revision checks, and retirement markers to prevent older events from restoring cancelled or superseded results. Enforce alert validity on reads and use TTL for storage cleanup.
+Use the approved initial API reads and agree on processing writes before choosing keys or indexes. Approve an ADR covering boundary source and vintage, CRS and intersection rules, geometry dependency, data model, and rebuild strategy. Test representative large geometries and result sizes before finalizing the record shape. Define how current source facts are retained and what triggers recomputation as crop data becomes available or changes. Use deterministic identity, conditional revision checks, and retirement markers to prevent older events from restoring cancelled or superseded results. Enforce alert validity on reads and use TTL for storage cleanup.
 
 Implement the first NWS consumer with a controlled crop fixture for verification. Configure the SQS event source mapping, partial batch failures, visibility timeout, and processing DLQ. Monitor queue age, processing failures, and DynamoDB throttling.
 
@@ -70,18 +70,24 @@ Exercise the recovery procedures introduced with each stage. Document deployment
 
 **Acceptance** — An operator can identify stale sources, locate the failed stage, recover while events remain available, and verify that newer results survive a replay. Review `cdk diff` before any AWS change.
 
+## Development observability
+
+Retain development CloudWatch logs for seven days. Use built-in AWS service metrics and structured logs for routine diagnosis. Record the last successful source refresh in structured logs so operators can check freshness without a separate metric per source. Add custom metrics only when a required signal cannot be obtained from existing telemetry.
+
+Start PR 2 with two standard-resolution alarms on the subscriber's built-in metrics. `OnFailureDestinationDelivered` signals that a delivery needs replay. `OnFailureDestinationFailed` signals that a failure could not be recorded in the delivery DLQ. Keep subscriber logging at `ERROR` and include payloads only on error. When the consumer is enabled, add alarms for processing DLQ messages and sustained queue age. Use built-in Lambda, DynamoDB and API Gateway metrics to investigate failures and latency. Add further alarms when an operator needs to take a specific action.
+
 ## Decision gates
 
 | Before | Confirm |
 | --- | --- |
-| PR 1 | Scaffold scope and dependency approval, toolchain pins, and CI provider |
+| PR 1 | Approved in PR 0. See the [scaffold scope, dependencies, toolchain pins and CI provider](PR0_DECISIONS.md#approved-pr-1-scaffold). |
 | PR 2 | Development account and Region, budget, retry and retention settings, bus data handling on stack deletion, alerting owner, and development deployment approval |
 | PR 3 | NWS scope, freshness and lifecycle rules, geometry fallback, and source terms |
-| PR 4 | First API reads, ordering and page bounds, meaning of current, county boundaries and CRS, dependency approval, and DynamoDB read/write model and recovery ADR |
+| PR 4 | Validate the model against the approved current list and detail reads, ordering and page bounds. Approve county boundaries and CRS, geometry dependencies, and the DynamoDB read/write model and recovery ADR. |
 | PR 5 | Routes, response properties, CORS, throttling, and approval for the deployed smoke test |
 | PRs 6–8 | Source measures or types, terms, cadence, freshness, identifiers, and revision or refresh semantics |
 | PR 9 | Development availability and recovery objectives and operational handoff |
 
 ## Verification and approval
 
-PR 0 is documentation-only. Review and approve the plan, agent guidance, and architecture draft before infrastructure or Lambda implementation begins. Each implementation PR runs targeted tests and the full configured suite. Report local verification and deployed smoke-test results separately. Live checks are opt-in, schedules require explicit activation, and AWS deployments require separate approval.
+PR 0 approved the documentation and authorized PR 1 implementation. Each implementation PR runs targeted tests and the full configured suite. Report local verification and deployed smoke-test results separately. Live checks are opt-in, schedules require explicit activation, and AWS deployments require separate approval.

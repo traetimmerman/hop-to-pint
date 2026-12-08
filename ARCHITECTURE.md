@@ -1,6 +1,6 @@
 # Hop to Pint architecture
 
-This draft describes v1 for approval in PR 0. The [project definition](project.md) owns product scope and the [implementation plan](IMPLEMENTATION_PLAN.md) owns delivery and approval gates.
+The [PR 0 decisions](PR0_DECISIONS.md) record the approved first client, development smoke-test design and PR 1 scaffold. The [project definition](project.md) owns product scope and the [implementation plan](IMPLEMENTATION_PLAN.md) owns delivery and approval gates.
 
 ## Data flow
 
@@ -34,7 +34,7 @@ EventBridge Scheduler invokes the ingest functions. The Custom Event Bus routes 
 - Keep source facts and derived geographic evidence separate. Preserve source identifiers, source revision or observation times, and geographic granularity. State-level NASS observations supply state-level context. Annual county exposure carries its reporting period.
 - Give each event a stable domain identity and revision. Current list and detail reads return an alert only while its latest accepted revision is within its validity window and has not been retired. An accepted cancellation retires the referenced alert even before its validity window ends. A complete active poll can also retire an alert under the missing-alert rule in the [project definition](project.md#event-and-processing-contracts).
 - For returned features, expose the latest accepted revision's source validity timestamps where available. Omit expired, retired, and cancelled alerts from current results rather than rewriting their source timestamps. Keep retirement markers and revision state long enough to reject older revisions through the last possible processing attempt, accounting for the combined delays from permitted bus replay, delivery retries, queue retention, and DLQ redrive. Recompute affected features when relevant crop observations change.
-- Propose an area-filtered list and alert detail as the first client reads. Settle area semantics, ordering, page bounds, and the API representation of missing evidence before the DynamoDB ADR. Arbitrary viewport search is a later decision.
+- The first client reads current alerts by five-digit county FIPS code and individual alerts by stable ID. The list labels missing crop evidence and orders results by effective time with a stable ID tie-breaker. Ordering and pagination are specified in the [approved read contract](PR0_DECISIONS.md#first-client-and-reads).
 - Confirm the county dataset and vintage, NWS zone fallback, missing geometry behavior, intersection policy, and handling of Alaska and antimeridian geometries before implementing enrichment.
 - Keep brewery locations and streamflow observations as context. The API exposes evidence and provenance without a composite risk score.
 
