@@ -71,8 +71,11 @@ def test_two_builtin_delivery_alarms_use_encrypted_email_notifications(
                 "MetricName": metric,
                 "Dimensions": Match.array_with(
                     [
-                        {"Name": "EventBus", "Value": {"Fn::Sub": BUS_ARN}},
-                        {"Name": "Subscriber", "Value": {"Fn::Sub": SUBSCRIBER_ARN}},
+                        {"Name": "EventBus", "Value": _metric_dimension(BUS_ARN)},
+                        {
+                            "Name": "Subscriber",
+                            "Value": _metric_dimension(SUBSCRIBER_ARN),
+                        },
                     ]
                 ),
                 "AlarmActions": [{"Ref": topic}],
@@ -117,6 +120,16 @@ def test_two_builtin_delivery_alarms_use_encrypted_email_notifications(
             }
         },
     )
+
+
+def _metric_dimension(arn: str) -> dict[str, object]:
+    segments = {"Fn::Split": ["/", {"Fn::Sub": arn}]}
+    return {
+        "Fn::Join": [
+            "/",
+            [{"Fn::Select": [1, segments]}, {"Fn::Select": [2, segments]}],
+        ]
+    }
 
 
 def test_budget_uses_the_approved_actual_and_forecast_thresholds(

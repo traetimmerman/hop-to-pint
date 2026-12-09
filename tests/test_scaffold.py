@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -76,6 +77,34 @@ def test_publisher_stack_configures_runtime_and_scoped_logs(
     template.resource_count_is("AWS::EventsV2::Subscriber", 1)
     template.resource_count_is("AWS::Scheduler::Schedule", 0)
     template.resource_count_is("AWS::Lambda::EventSourceMapping", 0)
+
+
+def test_smoke_runs_use_distinct_stacks_and_retained_buses(tmp_path: Path) -> None:
+    bus_names: set[str] = set()
+    for stack_name, context in (
+        ("HopToPint", {}),
+        ("HopToPintSmoke-" + "a" * 32, {"smokeRunId": "a" * 32}),
+        ("HopToPintSmoke-" + "b" * 32, {"smokeRunId": "b" * 32}),
+    ):
+        outdir = tmp_path / stack_name
+        subprocess.run(
+            [sys.executable, "-m", "infrastructure.app"],
+            env={
+                **os.environ,
+                "CDK_CONTEXT_JSON": json.dumps(context),
+                "CDK_OUTDIR": str(outdir),
+            },
+            check=True,
+        )
+        template = Template.from_json(
+            json.loads((outdir / f"{stack_name}.template.json").read_text())
+        )
+        bus_id = template.get_resource_id("AWS::EventsV2::EventBus")
+        bus = template.find_resources("AWS::EventsV2::EventBus")[bus_id]
+        assert bus["DeletionPolicy"] == "Retain"
+        bus_names.add(bus["Properties"]["Name"])
+
+    assert len(bus_names) == 3
 
 
 def test_locked_cdk_library_synthesizes_eventbridge_v2_resources(

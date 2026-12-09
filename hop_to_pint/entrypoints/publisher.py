@@ -1,13 +1,8 @@
 import logging
 import os
 from collections.abc import Sequence
-from functools import lru_cache
-from typing import cast
 
-import boto3  # type: ignore[import-untyped]
-from botocore.config import Config  # type: ignore[import-untyped]
-
-from hop_to_pint.adapters.eventbridge import EventBridgeClient, publish_events
+from hop_to_pint.adapters.eventbridge import eventbridge_client, publish_events
 from hop_to_pint.application.publisher import PublishResult, publish_batch
 from hop_to_pint.domain.events import DomainEvent
 
@@ -38,14 +33,4 @@ def handler(event: object, context: object) -> dict[str, list[dict[str, str | No
 
 
 def _publish(events: Sequence[DomainEvent]) -> tuple[PublishResult, ...]:
-    return publish_events(_client(), os.environ["EVENT_BUS_ARN"], events)
-
-
-@lru_cache(maxsize=1)
-def _client() -> EventBridgeClient:
-    config = Config(
-        connect_timeout=2,
-        read_timeout=5,
-        retries={"mode": "standard", "total_max_attempts": 3},
-    )
-    return cast(EventBridgeClient, boto3.client("eventbridgev2", config=config))
+    return publish_events(eventbridge_client(), os.environ["EVENT_BUS_ARN"], events)

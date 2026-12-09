@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -69,10 +70,19 @@ class PublisherStack(Stack):
 def main() -> None:
     """Build the publisher asset and synthesize the CDK app."""
     app = App()
+    stack_id = "HopToPint"
+    smoke_run_id: object = app.node.try_get_context("smokeRunId")
+    if smoke_run_id is not None:
+        if not isinstance(smoke_run_id, str) or not re.fullmatch(
+            r"[0-9a-f]{32}", smoke_run_id
+        ):
+            raise ValueError("smokeRunId must be 32 lowercase hex characters")
+        stack_id = f"HopToPintSmoke-{smoke_run_id}"
+
     with TemporaryDirectory(prefix="hop-to-pint-cdk-") as temporary:
         publisher_archive = Path(temporary) / "publisher.zip"
         build_publisher_archive(publisher_archive)
-        PublisherStack(app, "HopToPint", publisher_archive)
+        PublisherStack(app, stack_id, publisher_archive)
         app.synth()
 
 

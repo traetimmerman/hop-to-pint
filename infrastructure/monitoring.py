@@ -1,6 +1,7 @@
 from aws_cdk import (
     ArnFormat,
     Duration,
+    Fn,
     Names,
     RemovalPolicy,
     Stack,
@@ -105,6 +106,10 @@ def _configure_delivery_alarms(
     )
     topic.add_subscription(aws_sns_subscriptions.EmailSubscription(alert_email))
     action = aws_cloudwatch_actions.SnsAction(topic)
+    dimensions = {
+        "EventBus": _metric_dimension(bus_arn),
+        "Subscriber": _metric_dimension(subscriber_arn),
+    }
     for metric_name, alarm_name in names.items():
         alarm = aws_cloudwatch.Alarm(
             scope,
@@ -113,7 +118,7 @@ def _configure_delivery_alarms(
             metric=aws_cloudwatch.Metric(
                 namespace="AWS/EventsV2",
                 metric_name=metric_name,
-                dimensions_map={"EventBus": bus_arn, "Subscriber": subscriber_arn},
+                dimensions_map=dimensions,
                 period=Duration.minutes(5),
                 statistic="Sum",
             ),
@@ -125,6 +130,12 @@ def _configure_delivery_alarms(
         alarm.add_alarm_action(action)
         if publish_permission.policy_dependable is not None:
             alarm.node.add_dependency(publish_permission.policy_dependable)
+
+
+def _metric_dimension(resource_arn: str) -> str:
+    # EventsV2 publishes subscriber metrics under the resource name and generated ID.
+    segments = Fn.split("/", resource_arn)
+    return Fn.join("/", [Fn.select(1, segments), Fn.select(2, segments)])
 
 
 def _configure_budget(scope: Construct, alert_email: str) -> None:

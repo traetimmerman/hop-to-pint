@@ -1,6 +1,10 @@
 import json
 from collections.abc import Sequence
-from typing import Protocol
+from functools import lru_cache
+from typing import Protocol, cast
+
+import boto3  # type: ignore[import-untyped]
+from botocore.config import Config  # type: ignore[import-untyped]
 
 from hop_to_pint.application.publisher import PublishResult
 from hop_to_pint.domain.events import DomainEvent
@@ -14,6 +18,17 @@ class EventBridgeClient(Protocol):
     ) -> dict[str, object]:
         """Publish a batch to the specified V2 bus."""
         ...
+
+
+@lru_cache(maxsize=1)
+def eventbridge_client() -> EventBridgeClient:
+    """Return the EventBridge V2 client reused by the publisher."""
+    config = Config(
+        connect_timeout=2,
+        read_timeout=5,
+        retries={"mode": "standard", "total_max_attempts": 3},
+    )
+    return cast(EventBridgeClient, boto3.client("eventbridgev2", config=config))
 
 
 def _entry(event: DomainEvent) -> dict[str, object]:

@@ -40,7 +40,7 @@ def test_handler_returns_ordered_outcomes_for_a_partial_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("EVENT_BUS_ARN", BUS_ARN)
-    monkeypatch.setattr(publisher, "_client", _PublishingClient)
+    monkeypatch.setattr(publisher, "eventbridge_client", _PublishingClient)
     first, second = _poll("first"), _poll("second")
 
     result = publisher.handler({"events": [first.to_dict(), second.to_dict()]}, None)
@@ -69,6 +69,6 @@ def test_handler_rejects_a_malformed_batch_before_contacting_aws(
     def unexpected_client() -> None:
         pytest.fail("publishing must not start before validation passes")
 
-    monkeypatch.setattr(publisher, "_client", unexpected_client)
+    monkeypatch.setattr(publisher, "eventbridge_client", unexpected_client)
     with pytest.raises(ValueError, match="schema_version"):
         publisher.handler({"events": [_poll("valid").to_dict(), {}]}, None)
