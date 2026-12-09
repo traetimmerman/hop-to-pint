@@ -1,11 +1,13 @@
 # Hop to Pint
 
-An event-driven AWS pipeline that serves location-aware evidence for hop and barley supply risk. The repository contains the Python CDK and Lambda scaffold.
+An event-driven AWS pipeline that serves location-aware evidence for hop and barley supply risk. The development foundation publishes and routes versioned NWS events.
 
 - [Project definition](project.md) covers v1 scope and data sources.
-- [Architecture draft](ARCHITECTURE.md) covers the pipeline and module boundaries.
+- [Architecture](ARCHITECTURE.md) covers the pipeline and module boundaries.
 - [Implementation plan](IMPLEMENTATION_PLAN.md) covers the PR sequence and approval gates.
 - [Agent guidance](AGENTS.md) covers repository conventions and AWS skill selection.
+- [Event contract](docs/event-contract.md) defines the first NWS events and their wire format.
+- [Development EventBridge runbook](docs/development-eventbridge.md) covers alerting, the smoke test, and recovery.
 
 ## Verify locally
 
