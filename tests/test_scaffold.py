@@ -5,7 +5,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
-from aws_cdk import App, Stack
+from aws_cdk import App, Fn, Stack
 from aws_cdk.assertions import Match, Template
 from aws_cdk.aws_eventsv2 import CfnEventBus, CfnSubscriber
 
@@ -27,16 +27,25 @@ def test_publisher_stack_configures_runtime_and_scoped_logs(
     template = Template.from_stack(PublisherStack(app, "Scaffold", publisher_archive))
 
     template.resource_count_is("AWS::Lambda::Function", 1)
-    template.resource_count_is("AWS::Logs::LogGroup", 1)
-    template.has_resource_properties("AWS::Logs::LogGroup", {"RetentionInDays": 7})
-    log_group_id = next(iter(template.find_resources("AWS::Logs::LogGroup")))
+    log_group_id = template.get_resource_id(
+        "AWS::Logs::LogGroup", {"Properties": {"LogGroupName": Match.absent()}}
+    )
+    assert (
+        template.find_resources("AWS::Logs::LogGroup")[log_group_id]["Properties"][
+            "RetentionInDays"
+        ]
+        == 7
+    )
+    bus_id = template.get_resource_id("AWS::EventsV2::EventBus")
+    bus_arn = {"Fn::GetAtt": [bus_id, "EventBusArn"]}
     template.has_resource_properties(
         "AWS::Lambda::Function",
         {
             "Runtime": "python3.15",
             "Handler": "hop_to_pint.entrypoints.publisher.handler",
             "Code": {"S3Key": Match.string_like_regexp(r"\.zip$")},
-            "LoggingConfig": {"LogGroup": {"Ref": log_group_id}},
+            "LoggingConfig": {"LogGroup": {"Ref": log_group_id}, "LogFormat": "JSON"},
+            "Environment": {"Variables": {"EVENT_BUS_ARN": bus_arn}},
         },
     )
     template.has_resource_properties(
@@ -52,12 +61,21 @@ def test_publisher_stack_configures_runtime_and_scoped_logs(
                         "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
                         "Resource": {"Fn::GetAtt": [log_group_id, "Arn"]},
                     },
+                    {
+                        "Effect": "Allow",
+                        "Action": "events:PutEvents",
+                        "Resource": bus_arn,
+                        "Condition": {
+                            "StringEquals": {"events:source": "hop-to-pint.nws"}
+                        },
+                    },
                 ],
             },
         },
     )
-    template.resource_count_is("AWS::EventsV2::EventBus", 0)
-    template.resource_count_is("AWS::EventsV2::Subscriber", 0)
+    template.resource_count_is("AWS::EventsV2::Subscriber", 1)
+    template.resource_count_is("AWS::Scheduler::Schedule", 0)
+    template.resource_count_is("AWS::Lambda::EventSourceMapping", 0)
 
 
 def test_locked_cdk_library_synthesizes_eventbridge_v2_resources(
@@ -65,16 +83,18 @@ def test_locked_cdk_library_synthesizes_eventbridge_v2_resources(
 ) -> None:
     stack = Stack(App(outdir=str(tmp_path)), "EventBridgeV2Fixture")
     bus = CfnEventBus(stack, "Bus", name="scaffold-check")
-    target_arn = "arn:aws:sqs:us-east-1:111122223333:scaffold-check"
-    role_arn = "arn:aws:iam::111122223333:role/scaffold-check"
+    target_arn = (
+        "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:scaffold-check"
+    )
+    role_arn = "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/scaffold-check"
     CfnSubscriber(
         stack,
         "Subscriber",
         name="scaffold-check",
         event_bus_arn=bus.ref,
         invoke_configuration=CfnSubscriber.InvokeConfigurationProperty(
-            target_arn=target_arn,
-            role_arn=role_arn,
+            target_arn=Fn.sub(target_arn),
+            role_arn=Fn.sub(role_arn),
         ),
     )
 
@@ -87,7 +107,10 @@ def test_locked_cdk_library_synthesizes_eventbridge_v2_resources(
         {
             "Name": "scaffold-check",
             "EventBusArn": {"Ref": "Bus"},
-            "InvokeConfiguration": {"RoleArn": role_arn, "TargetArn": target_arn},
+            "InvokeConfiguration": {
+                "RoleArn": {"Fn::Sub": role_arn},
+                "TargetArn": {"Fn::Sub": target_arn},
+            },
         },
     )
 
@@ -126,7 +149,7 @@ try:
     model = client.meta.service_model.operation_model("PutEvents")
     assert "Entries" in model.input_shape.members
     assert "FailedEntryCount" in model.output_shape.members
-    assert handler({}, None) == {"status": "scaffold"}
+    assert callable(handler)
 finally:
     client.close()
 """
