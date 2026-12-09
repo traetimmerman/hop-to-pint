@@ -72,7 +72,7 @@ Exercise the recovery procedures introduced with each stage. Document deployment
 
 ## Development observability
 
-Retain development CloudWatch logs for seven days. Use built-in AWS service metrics and structured logs for routine diagnosis. Record the last successful source refresh in structured logs so operators can check freshness without a separate metric per source. Add custom metrics only when a required signal cannot be obtained from existing telemetry.
+Retain development CloudWatch logs for seven days. Use built-in AWS service metrics and structured logs for routine diagnosis. Persist each source’s last successful refresh timestamp separately from the logs and retain it until a newer successful refresh replaces it. Failed or incomplete refreshes leave the timestamp unchanged. Operators use the stored timestamp to check freshness after logs expire, without a separate metric per source. Add custom metrics only when a required signal cannot be obtained from existing telemetry.
 
 Start PR 2 with two standard-resolution alarms on the subscriber's built-in metrics. `OnFailureDestinationDelivered` signals that a delivery needs replay. `OnFailureDestinationFailed` signals that a failure could not be recorded in the delivery DLQ. Keep subscriber logging at `ERROR` and include payloads only on error. When the consumer is enabled, add alarms for processing DLQ messages and sustained queue age. Use built-in Lambda, DynamoDB and API Gateway metrics to investigate failures and latency. Add further alarms when an operator needs to take a specific action.
 
